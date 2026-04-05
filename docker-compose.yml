@@ -1,0 +1,39 @@
+name: meeting-booking
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: meeting-booking-db
+    environment:
+      POSTGRES_DB: meeting_booking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d meeting_booking"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: meeting-booking-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_PORT: "8080"
+      DATABASE_URL: postgres://postgres:postgres@db:5432/meeting_booking?sslmode=disable
+      JWT_SECRET: dev-secret
+      JWT_TTL: 24h
+      CONFERENCE_BASE_URL: https://conference.local/rooms
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
